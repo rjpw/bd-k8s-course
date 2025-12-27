@@ -1,0 +1,74 @@
+```
+Minikube Docker Network Architecture
+====================================
+
+Host System (Linux)
+┌─────────────────────────────────────────────────────────────────┐
+│                                                                 │
+│  Host Network Interface                                         │
+│  ┌─────────────────┐                                           │
+│  │ eth0/wlan0      │                                           │
+│  │ (Internet)      │                                           │
+│  └─────────────────┘                                           │
+│           │                                                     │
+│           │                                                     │
+│  ┌─────────────────────────────────────────────────────────────┤
+│  │ Docker Bridge Network: minikube                             │
+│  │ Subnet: 192.168.49.0/24                                     │
+│  │ Gateway: 192.168.49.1 (Host)                                │
+│  │                                                             │
+│  │  ┌─────────────────────────────────────────────────────────┐│
+│  │  │ Bridge Interface: br-ffe457b36870                       ││
+│  │  │ IP: 192.168.49.1                                        ││
+│  │  └─────────────────────────────────────────────────────────┘│
+│  │                           │                                 │
+│  │                           │                                 │
+│  │  ┌─────────────────────────────────────────────────────────┐│
+│  │  │ Minikube Container                                      ││
+│  │  │ IP: 192.168.49.2                                        ││
+│  │  │ Image: gcr.io/k8s-minikube/kicbase:v0.0.48             ││
+│  │  │                                                         ││
+│  │  │ Port Mappings:                                          ││
+│  │  │ Host:32771 → Container:8443  (K8s API Server)          ││
+│  │  │ Host:32768 → Container:22    (SSH)                     ││
+│  │  │ Host:32769 → Container:2376  (Docker Daemon)           ││
+│  │  │ Host:32770 → Container:5000  (Registry)                ││
+│  │  │ Host:32772 → Container:32443 (Additional API)          ││
+│  │  │                                                         ││
+│  │  │ ┌─────────────────────────────────────────────────────┐ ││
+│  │  │ │ Kubernetes Cluster (Inside Container)               │ ││
+│  │  │ │                                                     │ ││
+│  │  │ │ ┌─────────────┐  ┌─────────────┐  ┌─────────────┐ │ ││
+│  │  │ │ │ Control     │  │ CoreDNS     │  │ Envoy       │ │ ││
+│  │  │ │ │ Plane       │  │ Pods        │  │ Gateway     │ │ ││
+│  │  │ │ │ Components  │  │             │  │ Pods        │ │ ││
+│  │  │ │ └─────────────┘  └─────────────┘  └─────────────┘ │ ││
+│  │  │ │                                                     │ ││
+│  │  │ │ ┌─────────────┐  ┌─────────────┐  ┌─────────────┐ │ ││
+│  │  │ │ │ Application │  │ Services    │  │ Netshoot    │ │ ││
+│  │  │ │ │ Pods        │  │ (ClusterIP) │  │ Pod         │ │ ││
+│  │  │ │ │             │  │             │  │             │ │ ││
+│  │  │ │ └─────────────┘  └─────────────┘  └─────────────┘ │ ││
+│  │  │ │                                                     │ ││
+│  │  │ │ Pod Network: 10.244.0.0/16 (CNI managed)           │ ││
+│  │  │ │ Service Network: 10.96.0.0/12                      │ ││
+│  │  │ └─────────────────────────────────────────────────────┘ ││
+│  │  └─────────────────────────────────────────────────────────┘│
+│  └─────────────────────────────────────────────────────────────┘
+│                                                                 │
+│  External Access:                                               │
+│  • kubectl → localhost:32771 → K8s API                         │
+│  • minikube tunnel → LoadBalancer external IPs                 │
+│  • Direct access → 192.168.49.2:NodePort                       │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+
+Key Points:
+-----------
+1. Docker creates isolated bridge network for minikube
+2. All K8s components run inside single container at 192.168.49.2  
+3. Port forwarding exposes K8s services to host
+4. minikube tunnel bridges LoadBalancer services to host network
+5. Pod-to-pod communication uses internal CNI networking
+6. This architecture requires Docker's mature networking stack
+```
