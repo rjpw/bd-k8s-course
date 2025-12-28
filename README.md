@@ -1,11 +1,25 @@
 # bd-k8s-course
 
+What worked on Ubuntu 24.04 (not in WSL):
+
 ```bash
 # installed docker
 curl -fsSL https://get.docker.com -o get-docker.sh && sudo sh get-docker.sh
 minikube start --driver=docker --extra-config "apiserver.cors-allowed-origins=["http://boot.dev"]"
-minikube tunnel --bind-address="127.0.0.1" -c
+minikube tunnel --bind-address="127.0.0.2" -c
+```
 
+What to do if you are on WSL:
+
+
+```bash
+#TBD
+```
+
+Things not to do (i.e. different minikube drivers):
+
+
+```bash
 # don't do this!!!
 minikube config set rootless true
 minikube start --driver=podman --extra-config "apiserver.cors-allowed-origins=["http://boot.dev"]"
